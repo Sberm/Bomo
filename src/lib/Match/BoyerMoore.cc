@@ -26,6 +26,7 @@ BoyerMoore::BoyerMoore(std::string const & pattern): pattern_(pattern) {
    * matching in strings"
    * -=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-
    */
+  // FIXME: Knuth's delta2 algorithm is incorrect, as pointed out by Rytter.
   delta2_.resize(pattern_sz);
   std::vector<int> foward(pattern_sz);
   for (int i = 0; i < pattern_sz; i++)
