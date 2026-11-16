@@ -21,6 +21,9 @@ Debug
 ```sh
 bazel build -c dbg //test:BoyerMooreTest
 lldb bazel-bin/test/BoyerMooreTest
+
+# use address sanitizer
+bazel build --config=asan //test:ThreadTest && time ./bazel-bin/test/ThreadTest
 ```
 
 XCode things:

@@ -1,6 +1,36 @@
 load("@rules_cc//cc:defs.bzl", "cc_test")
 
 cc_test(
+    name = "ThreadTest",
+    srcs = ["ThreadTest.cc"],
+    copts = [
+        "-Isrc/lib",
+        "--std=c++23",
+        "-Iexternal/boost.filesystem+/include",
+    ],
+    deps = [
+        "@googletest//:gtest",
+        "@googletest//:gtest_main",
+        "@boost.filesystem",
+        "//src/lib/Thread:Thread",
+    ]
+)
+
+cc_test(
+    name = "QueueTest",
+    srcs = ["QueueTest.cc"],
+    copts = [
+        "-Isrc/lib",
+        "--std=c++23",
+    ],
+    deps = [
+        "@googletest//:gtest",
+        "@googletest//:gtest_main",
+        "//src/lib/Thread:Queue",
+    ]
+)
+
+cc_test(
     name = "re2Test",
     srcs = ["re2Test.cc"],
     copts = [
