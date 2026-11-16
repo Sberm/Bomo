@@ -23,6 +23,7 @@ cc_library (
         "@boost.filesystem",
         "//src/lib/Match:Engine",
         "//src/lib/Thread:Queue",
+        "//src/lib/Misc:Util",
     ]
 )
 

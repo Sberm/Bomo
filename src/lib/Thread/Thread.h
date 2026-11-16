@@ -9,13 +9,12 @@
 #include <iostream>
 #include <memory>
 
-#include <print>
-
 #include <boost/filesystem.hpp>
 
 #include "Match/Engine.h"
 #include "Thread/Queue.h"
 #include "Output/Result.h"
+#include "Misc/Util.h"
 
 #define STOP 0
 #define RUN  1
@@ -37,7 +36,7 @@ class Formatter {
 
   void run() {
     size_t printed = 0;
-    while (printed < file_nr_ && *cmd_ == RUN) {
+    while (*cmd_ == RUN) {
       if (auto result = result_queue_.Pop()) {
         std::cout << **result;
         printed += 1;
@@ -77,6 +76,7 @@ class Worker {
 class Master {
  private:
   std::string const pattern_;
+  fs::path const path_;
   fs::recursive_directory_iterator dir_it_;
   Queue<fs::path> queue_;
   Queue<std::unique_ptr<FileMatch>> result_queue_;
@@ -84,15 +84,15 @@ class Master {
  public:
   Master(std::string const & pattern, fs::path const & path)
     : pattern_(pattern)
-    , dir_it_(path)
+    , path_(path)
     , queue_(Queue<fs::path>())
     , result_queue_(Queue<std::unique_ptr<FileMatch>>())
   {}
 
   void run() {
     // TODO: the right amount of threads
-    // const int thread_nr = std::thread::hardware_concurrency();
-    const int thread_nr = 4;
+    const int thread_nr = std::thread::hardware_concurrency() / 2;
+    ASSERT(thread_nr > 1, std::format("thread_nr: {}", thread_nr));
     std::vector<std::thread> workers;
     std::vector<char> commands(thread_nr, RUN);
     char formatter_command = RUN;
@@ -104,12 +104,20 @@ class Master {
          worker.run();
       }));
     }
-    for (; dir_it_ != end(dir_it_); dir_it_++) {
-      if (!dir_it_->is_directory()) {
-        fs::path p = dir_it_->path();
-        queue_.Push(std::move(p));
-        file_nr += 1;
+
+    if (is_directory(path_)) {
+      dir_it_ = fs::recursive_directory_iterator(path_);
+      for (; dir_it_ != end(dir_it_); dir_it_++) {
+        if (!dir_it_->is_directory()) {
+          fs::path p = dir_it_->path();
+          queue_.Push(std::move(p));
+          file_nr += 1;
+        }
       }
+    } else {
+      fs::path p = path_;
+      queue_.Push(std::move(p));
+      file_nr += 1;
     }
 
     std::thread formatter([this, &formatter_command, file_nr](){
@@ -121,12 +129,6 @@ class Master {
       std::this_thread::sleep_for(std::chrono::nanoseconds(SLEEP_NS));
     }
     memset(commands.data(), STOP, thread_nr);
-    // formatter_command = STOP;
-
-    // for (auto & worker: workers) {
-    //   worker.join();
-    // }
-    // formatter.join();
-    std::println("finished");
+    formatter.join();
   }
 };
